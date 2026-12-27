@@ -1,0 +1,92 @@
+# Optional dashboard. Settings > Dashboards > Add, open it, Edit > Raw configuration editor, paste.
+title: A.R.S.L.E.
+views:
+  - title: Charging
+    path: charging
+    cards:
+      - type: markdown
+        content: |
+          {% if has_value('sensor.arsle_battery') %}
+          # {{ states('sensor.arsle_battery') | float | round(0) | int }} %
+          {% else %}
+          # No battery data
+          {% endif %}
+          {% if has_value('sensor.arsle_eta') %}
+          **{{ states('number.arsle_target') | int }} % around {{ (states('sensor.arsle_eta') | as_datetime | as_local).strftime('%H:%M') }}**
+          {% elif has_value('sensor.arsle_planned_start') %}
+          **Charging is planned for {{ (states('sensor.arsle_planned_start') | as_datetime | as_local).strftime('%a %H:%M') }}**
+          {% endif %}
+
+          {{ states('sensor.arsle_decision') }}
+          {% if is_state('sensor.arsle_on_time', 'Too late for departure') %}
+
+          **The target will not be reached before departure.**
+          {% endif %}
+      - type: entities
+        title: Now
+        show_header_toggle: false
+        entities:
+          - switch.arsle_automatic
+          - sensor.arsle_connection
+          - sensor.arsle_charge_state
+          - sensor.arsle_planned_start
+          - sensor.arsle_planned_end
+          - sensor.arsle_rate
+          - sensor.arsle_report_time
+      - type: entities
+        title: Next departure
+        entities:
+          - number.arsle_target
+          - time.arsle_departure
+          - button.arsle_start
+          - button.arsle_climate
+      - type: history-graph
+        title: Battery
+        hours_to_show: 12
+        entities:
+          - sensor.arsle_battery
+  - title: Cost
+    path: cost
+    cards:
+      - type: entities
+        title: Estimated charging at home
+        show_header_toggle: false
+        entities:
+          - switch.arsle_away
+          - sensor.arsle_energy_last
+          - sensor.arsle_cost_last
+          - sensor.arsle_energy_week
+          - sensor.arsle_cost_week
+          - sensor.arsle_energy_month
+          - sensor.arsle_cost_month
+          - sensor.arsle_energy_year
+          - sensor.arsle_cost_year
+          - sensor.arsle_cost_per_100_km
+  - title: Control
+    path: control
+    cards:
+      - type: entities
+        title: Vehicle test and learning
+        show_header_toggle: false
+        entities:
+          - button.arsle_verify
+          - sensor.arsle_vehicle_test
+          - switch.arsle_test_mode
+          - switch.arsle_notify
+          - switch.arsle_humor
+          - button.arsle_test_notice
+          - sensor.arsle_samples
+          - button.arsle_reset
+          - sensor.arsle_program
+          - sensor.arsle_program_next
+          - sensor.arsle_command
+          - sensor.arsle_confidence
+      - type: markdown
+        content: |
+          **Command log**
+
+          {% for row in state_attr('sensor.arsle_last_event', 'log') or [] %}
+          - {{ (row.time | as_datetime | as_local).strftime('%d %b %H:%M') }} · {{ row.text }}
+          {% else %}
+          No commands yet.
+          {% endfor %}

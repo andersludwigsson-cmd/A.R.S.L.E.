@@ -1,0 +1,86 @@
+{
+  "entity": {
+    "sensor": {
+      "decision": {
+        "default": "mdi:robot"
+      },
+      "connection": {
+        "default": "mdi:power-plug"
+      },
+      "charge_state": {
+        "default": "mdi:ev-station"
+      },
+      "rate": {
+        "default": "mdi:lightning-bolt"
+      },
+      "on_time": {
+        "default": "mdi:clock-check"
+      },
+      "samples": {
+        "default": "mdi:school"
+      },
+      "command": {
+        "default": "mdi:send"
+      },
+      "last_event": {
+        "default": "mdi:history"
+      },
+      "vehicle_test": {
+        "default": "mdi:check-decagram"
+      },
+      "program": {
+        "default": "mdi:calendar-clock"
+      },
+      "confidence": {
+        "default": "mdi:gauge"
+      },
+      "cost_per_100_km": {
+        "default": "mdi:road-variant"
+      }
+    },
+    "button": {
+      "start": {
+        "default": "mdi:flash"
+      },
+      "verify": {
+        "default": "mdi:car-electric"
+      },
+      "reset": {
+        "default": "mdi:restore"
+      },
+      "climate": {
+        "default": "mdi:car-seat-heater"
+      },
+      "test_notice": {
+        "default": "mdi:cellphone-check"
+      }
+    },
+    "switch": {
+      "automatic": {
+        "default": "mdi:robot"
+      },
+      "test_mode": {
+        "default": "mdi:flask"
+      },
+      "away": {
+        "default": "mdi:map-marker-off"
+      },
+      "notify": {
+        "default": "mdi:cellphone-message"
+      },
+      "humor": {
+        "default": "mdi:emoticon-cool-outline"
+      }
+    },
+    "number": {
+      "target": {
+        "default": "mdi:battery-charging-high"
+      }
+    },
+    "time": {
+      "departure": {
+        "default": "mdi:clock-start"
+      }
+    }
+  }
+}

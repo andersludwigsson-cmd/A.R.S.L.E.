@@ -1,0 +1,225 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This car is already set up.",
+      "renault_missing": "Set up the Renault integration in Home Assistant first."
+    },
+    "error": {
+      "no_start_button": "Renault offers no start button for this car, so its charging cannot be started from here.",
+      "not_electric": "This device reports no battery level or cable state."
+    },
+    "step": {
+      "user": {
+        "title": "Which car?",
+        "description": "Choose your car from the Renault integration.",
+        "data": {
+          "device_id": "Car"
+        }
+      },
+      "car": {
+        "title": "Your car",
+        "description": "These values are used to work out how long charging takes. The speed is then corrected as real charges are measured.",
+        "data": {
+          "battery_kwh": "Battery size when new",
+          "battery_health": "Battery health",
+          "charging_power_kw": "Charging power",
+          "charging_loss": "Charging losses"
+        },
+        "data_description": {
+          "battery_kwh": "Usable size in kWh, from the data sheet of your car.",
+          "battery_health": "SOH, state of health. 100 % for a new battery. Ask a workshop or read it with a diagnostic app.",
+          "charging_power_kw": "What the car draws from the wall at home, for example as shown by the charger.",
+          "charging_loss": "The share of the energy that never reaches the battery. Often between 10 and 20 %."
+        }
+      },
+      "plan": {
+        "title": "Your day",
+        "description": "Charging starts as late as possible, but early enough to be ready.",
+        "data": {
+          "target": "Target level",
+          "departure": "Departure"
+        },
+        "data_description": {
+          "target": "The car should have at least this much at departure.",
+          "departure": "The time every day when the target should be reached."
+        }
+      },
+      "home": {
+        "title": "Your home",
+        "description": "Used for the cost estimate and for cold weather.",
+        "data": {
+          "price": "Electricity price per kWh",
+          "currency": "Currency",
+          "weather": "Weather source"
+        },
+        "data_description": {
+          "price": "Including taxes and fees. Leave empty to see energy only.",
+          "currency": "For example EUR or USD.",
+          "weather": "Optional. Used to correct the charging speed in cold weather."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "description": "Changing the car's values clears what has been learned about the charging speed.",
+        "data": {
+          "battery_kwh": "Battery size when new",
+          "battery_health": "Battery health",
+          "charging_power_kw": "Charging power",
+          "charging_loss": "Charging losses",
+          "target": "Target level",
+          "departure": "Departure",
+          "price": "Electricity price per kWh",
+          "currency": "Currency",
+          "weather": "Weather source",
+          "margin": "Margin before departure",
+          "cold": "Slower charging in the cold",
+          "cable_time": "Remind about the cable at"
+        },
+        "data_description": {
+          "battery_kwh": "Usable size in kWh, from the data sheet of your car.",
+          "battery_health": "SOH, state of health. 100 % for a new battery. Ask a workshop or read it with a diagnostic app.",
+          "charging_power_kw": "What the car draws from the wall at home, for example as shown by the charger.",
+          "charging_loss": "The share of the energy that never reaches the battery. Often between 10 and 20 %.",
+          "target": "The car should have at least this much at departure.",
+          "departure": "The time every day when the target should be reached.",
+          "price": "Including taxes and fees. Leave empty to see energy only.",
+          "currency": "For example EUR or USD.",
+          "weather": "Optional. Used to correct the charging speed in cold weather.",
+          "margin": "Charging is planned to end this long before departure.",
+          "cold": "How much longer charging takes at 0 °C than at 10 °C. 0 turns it off.",
+          "cable_time": "Optional. A notification in the evening if the car is not plugged in and is below the target. Turn on Notifications to the phone as well."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reset": {
+        "name": "Clear learned speed"
+      },
+      "start": {
+        "name": "Charge now"
+      },
+      "verify": {
+        "name": "Run vehicle test"
+      },
+      "climate": {
+        "name": "Climate now"
+      },
+      "test_notice": {
+        "name": "Send test notification"
+      }
+    },
+    "number": {
+      "target": {
+        "name": "Target"
+      }
+    },
+    "time": {
+      "departure": {
+        "name": "Departure"
+      }
+    },
+    "switch": {
+      "automatic": {
+        "name": "Automatic charging"
+      },
+      "away": {
+        "name": "Charging away from home"
+      },
+      "test_mode": {
+        "name": "Test mode (send nothing)"
+      },
+      "notify": {
+        "name": "Notifications to the phone"
+      },
+      "humor": {
+        "name": "With attitude"
+      }
+    },
+    "sensor": {
+      "battery": {
+        "name": "Battery"
+      },
+      "charge_state": {
+        "name": "Charging status"
+      },
+      "command": {
+        "name": "Command"
+      },
+      "confidence": {
+        "name": "Battery estimate"
+      },
+      "connection": {
+        "name": "Cable"
+      },
+      "cost_per_100_km": {
+        "name": "Cost per 100 km"
+      },
+      "decision": {
+        "name": "Decision"
+      },
+      "eta": {
+        "name": "Target reached"
+      },
+      "last_event": {
+        "name": "Last event"
+      },
+      "on_time": {
+        "name": "Ready in time"
+      },
+      "planned_end": {
+        "name": "Planned end"
+      },
+      "planned_start": {
+        "name": "Planned start"
+      },
+      "program": {
+        "name": "Program in the car"
+      },
+      "program_next": {
+        "name": "Next program in the car"
+      },
+      "rate": {
+        "name": "Charging speed"
+      },
+      "report_time": {
+        "name": "Latest report"
+      },
+      "samples": {
+        "name": "Learned samples"
+      },
+      "vehicle_test": {
+        "name": "Vehicle test"
+      },
+      "cost_last": {
+        "name": "Cost last charge"
+      },
+      "cost_week": {
+        "name": "Cost this week"
+      },
+      "cost_month": {
+        "name": "Cost this month"
+      },
+      "cost_year": {
+        "name": "Cost this year"
+      },
+      "energy_last": {
+        "name": "Energy last charge"
+      },
+      "energy_week": {
+        "name": "Energy this week"
+      },
+      "energy_month": {
+        "name": "Energy this month"
+      },
+      "energy_year": {
+        "name": "Energy this year"
+      }
+    }
+  }
+}

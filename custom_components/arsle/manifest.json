@@ -1,0 +1,15 @@
+{
+  "domain": "arsle",
+  "name": "A.R.S.L.E.",
+  "after_dependencies": ["button", "renault", "weather"],
+  "categories": ["energy.ev_charging"],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["persistent_notification"],
+  "documentation": "https://github.com/andersludwigsson-cmd/A.R.S.L.E.",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/andersludwigsson-cmd/A.R.S.L.E./issues",
+  "requirements": [],
+  "version": "0.3.0"
+}
