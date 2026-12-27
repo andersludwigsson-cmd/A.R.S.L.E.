@@ -22,11 +22,11 @@ from homeassistant.util import dt
 from homeassistant.util.unit_conversion import DistanceConverter, TemperatureConverter
 
 from . import phone
-from .const import BATTERY, CABLE_TIME, CAR, COLD, CURRENCY, DEPARTURE, DOMAIN, HEALTH, LOSS, MARGIN, NEUTRAL, POWER, PRICE, TARGET, WEATHER
+from .const import BATTERY, CABLE_TIME, CAR, COLD, CURRENCY, DEPARTURE, DOMAIN, HEALTH, LOSS, MARGIN, NEUTRAL, POWER, PRICE, TARGET, WEATHER, WEEKEND
 from .core import charge_control as cc, notices
 from .core.connection import connection_status, report_valid, update_connection
 from .core.economy import distance_cost, distance_update, record, totals
-from .core.model import estimate, observe, session
+from .core.model import estimate, next_departure, observe, on_day, session
 from .core.schedule_read import program_status, read_settings
 
 _LOG = logging.getLogger(__name__)
@@ -123,6 +123,11 @@ class Planner:
     def change_setting(self, key: str, value) -> None:
         """Entities and the settings dialog share one place, so they can never disagree."""
         self.hass.config_entries.async_update_entry(self.entry, options={**self.entry.options, key: value})
+
+    @property
+    def departure(self) -> tuple[str, str]:
+        """Weekdays and weekends. Without a time of their own, weekends follow the weekdays."""
+        return self.setting(DEPARTURE), self.setting(WEEKEND) or self.setting(DEPARTURE)
 
     def is_on(self, key: str) -> bool:
         return bool(self.data.get(key))
@@ -232,7 +237,7 @@ class Planner:
                 return
             if notices.cable(d, now, self.setting(CABLE_TIME), soc, connection, target, await phone.at_home(self.hass)):
                 self._tell("cable", soc=round(soc))
-            if report := notices.morning(d, now, self.setting(DEPARTURE), target, self.is_on("automatic")):
+            if report := notices.morning(d, now, on_day(self.departure, now), target, self.is_on("automatic")):
                 cost = self.state.get("cost_last") if report["charged"] else None
                 reached = report["reached"]
                 self._tell(
@@ -297,7 +302,13 @@ class Planner:
         if known:
             observe(d, t, soc, active, plugged, base, cold, True)
         rate = base * d.get("correction", 1) / cold
-        target = self.setting(TARGET)
+        departure = self.departure
+        # Full charge is for one departure only, and is switched off at the end of the run that passes it.
+        if self.is_on("full"):
+            d.setdefault("full_until", next_departure(now, departure))
+        else:
+            d.pop("full_until", None)
+        target = 100 if self.is_on("full") else self.setting(TARGET)
         estimated, confidence = estimate(soc, age, active, rate) if fresh else (None, "Missing or stale")
         self._economy(car, t, soc, active, plugged, known, capacity, self._mileage(ids.get("mileage")), now)
 
@@ -320,10 +331,10 @@ class Planner:
                  program_active=program_end is not None, auto=self.is_on("automatic"))
         if connection == "Unplugged":
             m.pop("day", None)
-        plan = session(now, d.get("connected"), soc, target, rate, "Departure", self.setting(DEPARTURE), "00:00",
+        plan = session(now, d.get("connected"), soc, target, rate, "Departure", departure, "00:00",
                        self.setting(MARGIN), 0, "Nearest quarter") if soc is not None else dict(idle="Waiting for data", due=False)
         # A changed target or departure is a new job; otherwise one start per departure.
-        job = f"{plan.get('day')}|{target}|{self.setting(DEPARTURE)}"
+        job = f"{plan.get('day')}|{target}|{departure}"
         testing = self.is_on("test_mode")
         program_off = mode == "always"
         decision = None
@@ -382,6 +393,9 @@ class Planner:
                         self._poll(ids.get("battery_level"))
 
         await self._remind(now, estimated if estimated is not None else soc, soc, connection, active, target)
+        if d.get("full_until") and n >= d["full_until"]:
+            d.pop("full_until")
+            d["full"] = False
 
         # Without the program, the car charges as soon as it is plugged in and nothing can delay it.
         warn = program_off and self.is_on("automatic")

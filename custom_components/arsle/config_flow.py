@@ -6,7 +6,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, selector as sel
 
 from .const import (BATTERY, CABLE_TIME, CAR, COLD, CURRENCY, DEPARTURE, DOMAIN, HEALTH, LOSS, MARGIN, NEUTRAL, POWER, PRICE,
-                    TARGET, WEATHER)
+                    TARGET, WEATHER, WEEKEND)
 from .planner import renault_entities
 
 
@@ -24,7 +24,8 @@ CAR_FIELDS = {
     vol.Required(LOSS): _number(0, 40, 1, "%")}
 PLAN_FIELDS = {
     vol.Required(TARGET): _number(20, 100, 1, "%"),
-    vol.Required(DEPARTURE): sel.TimeSelector()}
+    vol.Required(DEPARTURE): sel.TimeSelector(),
+    vol.Optional(WEEKEND): sel.TimeSelector()}
 TUNING_FIELDS = {
     vol.Required(MARGIN): _number(0, 180, 5, "min"),
     vol.Required(COLD): _number(0, 100, 1, "%"),

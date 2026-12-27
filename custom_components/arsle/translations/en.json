@@ -37,11 +37,13 @@
         "description": "Charging starts as late as possible, but early enough to be ready.",
         "data": {
           "target": "Target level",
-          "departure": "Departure"
+          "departure": "Departure",
+          "departure_weekend": "Departure at weekends"
         },
         "data_description": {
           "target": "The car should have at least this much at departure.",
-          "departure": "The time every day when the target should be reached."
+          "departure": "The time when the target should be reached.",
+          "departure_weekend": "Saturdays and Sundays. Leave empty to use the same time every day."
         }
       },
       "home": {
@@ -72,6 +74,7 @@
           "charging_loss": "Charging losses",
           "target": "Target level",
           "departure": "Departure",
+          "departure_weekend": "Departure at weekends",
           "price": "Electricity price per kWh",
           "currency": "Currency",
           "weather": "Weather source",
@@ -85,7 +88,8 @@
           "charging_power_kw": "What the car draws from the wall at home, for example as shown by the charger.",
           "charging_loss": "The share of the energy that never reaches the battery. Often between 10 and 20 %.",
           "target": "The car should have at least this much at departure.",
-          "departure": "The time every day when the target should be reached.",
+          "departure": "The time when the target should be reached.",
+          "departure_weekend": "Saturdays and Sundays. Leave empty to use the same time every day.",
           "price": "Including taxes and fees. Leave empty to see energy only.",
           "currency": "For example EUR or USD.",
           "weather": "Optional. Used to correct the charging speed in cold weather.",
@@ -122,6 +126,9 @@
     "time": {
       "departure": {
         "name": "Departure"
+      },
+      "departure_weekend": {
+        "name": "Departure at weekends"
       }
     },
     "switch": {
@@ -139,6 +146,9 @@
       },
       "humor": {
         "name": "With attitude"
+      },
+      "full": {
+        "name": "100 % for the next departure"
       }
     },
     "sensor": {

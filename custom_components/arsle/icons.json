@@ -70,6 +70,9 @@
       },
       "humor": {
         "default": "mdi:emoticon-cool-outline"
+      },
+      "full": {
+        "default": "mdi:battery-arrow-up"
       }
     },
     "number": {
@@ -79,6 +82,9 @@
     },
     "time": {
       "departure": {
+        "default": "mdi:clock-start"
+      },
+      "departure_weekend": {
         "default": "mdi:clock-start"
       }
     }

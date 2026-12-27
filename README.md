@@ -36,11 +36,11 @@ Nothing is filled in for you except the currency, which is taken from Home Assis
 | Battery health | SOH in percent |
 | Charging power | What the car draws from the wall at home |
 | Charging losses | Often between 10 and 20 % |
-| Target level and departure | At least this much, at this time, every day |
+| Target level and departure | At least this much, at this time. Weekends can have a time of their own |
 | Electricity price | Optional. Leave it empty to see energy only |
 | Weather source | Optional. For slower charging in the cold |
 
-You can change everything later under **Configure**. The margin before departure and the cold correction are there too.
+You can change everything later under **Configure**. Before a long trip, turn on **100 % for the next departure**. It switches itself off after that departure. The margin before departure and the cold correction are there too.
 
 ## Run the vehicle test first
 

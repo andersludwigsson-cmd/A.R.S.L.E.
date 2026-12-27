@@ -136,3 +136,13 @@ async def test_climate(world):
     await w.set("test_mode",False); w.car.offline=True
     with pytest.raises(HomeAssistantError): await w.press("climate")
     assert w.car.climate==[21]; w.car.offline=False; await w.to("07:30"); assert len(w.car.sent)==1; assert w.car.soc>=78
+
+async def test_weekend_departure(world):
+    """Empty means the same time every day; afterwards the next night follows the new time."""
+    w=world; assert w.hass.states.get("time.arsle_departure_weekend").state=="07:30:00"
+    await w.call("time","set_value",entity_id="time.arsle_departure_weekend",time="10:00:00"); await ready(w); w.car.program=(0,0); await w.run(until=lambda:w.car.sent); assert "07:15"<=hm(w.car.sent[0])<="07:31"
+    assert dt.now().weekday()>=5; await w.to("09:55"); assert 78<=w.car.soc<=84; assert w.hass.states.get("time.arsle_departure").state=="07:30:00"
+
+async def test_full_once(world):
+    w=world; await w.set("full"); await ready(w); w.car.program=(0,0); await w.to("07:25"); assert w.car.soc>=95 and w.on("full"); await w.to("07:31"); assert not w.on("full")
+    w.car.plug(dt.utcnow(),False); w.car.soc=50; await w.to("20:00"); w.car.plug(dt.utcnow(),True); await w.to("07:30"); assert 78<=w.car.soc<=84

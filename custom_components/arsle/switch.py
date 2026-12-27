@@ -1,4 +1,4 @@
-"""Automatic charging, test mode, charging away from home and the phone."""
+"""Automatic charging, test mode, charging away from home, the phone and one full charge."""
 from homeassistant.components.switch import SwitchEntity
 
 from .entity import ArsleEntity
@@ -7,7 +7,7 @@ PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
-    async_add_entities(ArsleSwitch(entry.runtime_data, "switch", key) for key in ("automatic", "test_mode", "away", "notify", "humor"))
+    async_add_entities(ArsleSwitch(entry.runtime_data, "switch", key) for key in ("automatic", "test_mode", "away", "notify", "humor", "full"))
 
 
 class ArsleSwitch(ArsleEntity, SwitchEntity):

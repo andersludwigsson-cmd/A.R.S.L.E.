@@ -22,6 +22,18 @@ def estimate(soc,age,active,rate):
     if not active: return (soc if age<=300 else None),"Reported only"
     return min(100,round(soc+rate*age/3600,1)),("Recent report" if age<=300 else "Estimated" if age<=2400 else "Low confidence")
 
+def on_day(dep,day):
+    """`dep` is one time for every day, or a pair: weekdays and weekends."""
+    return dep if isinstance(dep,str) else dep[day.weekday()>=5]
+
+def next_departure(now,dep):
+    """The first departure after now."""
+    for i in range(8):
+        d=datetime.fromordinal(now.toordinal()+i)
+        hour,minute=map(int,on_day(dep,d).split(':')[:2])
+        t=datetime(d.year,d.month,d.day,hour,minute,tzinfo=now.tzinfo)
+        if t.timestamp()>now.timestamp():return t.timestamp()
+
 def session(now,connected,soc,target,rate,mode,dep,start,margin,wait,rounding):
     """Plan one charge. `due` stays true until departure if the start was missed."""
     if soc>=target:return dict(idle='Target already reached',due=False)
@@ -32,8 +44,8 @@ def session(now,connected,soc,target,rate,mode,dep,start,margin,wait,rounding):
     n=now.timestamp()
     def clock(value,days):
         # Wall clock resolved per date, so daylight-saving changes are handled.
-        hour,minute=map(int,value.split(':')[:2])
         d=datetime.fromordinal(now.toordinal()+days)
+        hour,minute=map(int,on_day(value,d).split(':')[:2])
         return datetime(d.year,d.month,d.day,hour,minute,tzinfo=now.tzinfo).timestamp()
     def after(value,t):return next(x for x in (clock(value,i) for i in range(-1,4)) if x>t)
     def quarter(t):return t//900*900
