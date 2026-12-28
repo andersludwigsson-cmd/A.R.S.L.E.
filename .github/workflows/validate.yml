@@ -16,3 +16,21 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
+  release:
+    # A new version in the manifest becomes a release, with its part of CHANGELOG.md as the text.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [hassfest, hacs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          version=$(jq -r .version custom_components/arsle/manifest.json)
+          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version already exists"; exit 0; fi
+          awk -v v="$version" '/^# /{on=($2==v)} on' CHANGELOG.md | tail -n +2 >notes.md
+          test -s notes.md || { echo "CHANGELOG.md says nothing about $version"; exit 1; }
+          gh release create "v$version" --target "$GITHUB_SHA" --title "A.R.S.L.E. $version" --notes-file notes.md
