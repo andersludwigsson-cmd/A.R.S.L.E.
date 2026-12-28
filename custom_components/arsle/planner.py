@@ -1,7 +1,7 @@
 """Connects the charging logic in `core` to Home Assistant and the Renault integration.
 
-The weekly program and the charge mode of the car are only read, never written.
-Charging is only ever started with a press on Renault's own start button.
+Charging is started with a press on Renault's own start button. The weekly program is only read, unless the
+user has turned on "Let the car start and stop by itself"; then `_steer` writes it. The charge mode is never written.
 """
 import asyncio
 from collections.abc import Callable
@@ -23,11 +23,11 @@ from homeassistant.util.unit_conversion import DistanceConverter, TemperatureCon
 
 from . import phone
 from .const import BATTERY, CABLE_TIME, CAR, COLD, CURRENCY, DEPARTURE, DOMAIN, HEALTH, LOSS, MARGIN, NEUTRAL, POWER, PRICE, TARGET, WEATHER, WEEKEND
-from .core import charge_control as cc, notices
+from .core import charge_control as cc, night_program as np, notices
 from .core.connection import connection_status, report_valid, update_connection
 from .core.economy import distance_cost, distance_update, record, totals
 from .core.model import estimate, next_departure, observe, on_day, session
-from .core.schedule_read import program_status, read_settings
+from .core.schedule_read import DAYS, ScheduleReadError, program_status, read_settings, vehicle_of
 
 _LOG = logging.getLogger(__name__)
 KEYS = ("battery_level", "battery_last_activity", "plugged_in", "charging", "charge_state",
@@ -350,7 +350,31 @@ class Planner:
                     d["automatic"] = c["auto"] = False
                 cc.begin(m, c, "verify" if action == "verify" else "manual")
 
-        if not m.get("tx"):
+        # The car's own program first, when the user wants that. The start command is the reserve.
+        # A car with several programs is left alone. Remembered, so that a failed reading changes nothing at night.
+        st = d.setdefault("own", {})
+        if self._rows:
+            st["single"] = len({row["program"] for row in self._rows}) == 1
+        single = st.get("single")
+        steers = self.is_on("own_program") and self.is_on("automatic") and bool(d.get("proof")) and not testing and bool(single)
+        level = estimated if estimated is not None else soc if soc is None or not active else min(100, soc + rate * max(0, age) / 3600)
+        state = np.watched(st, n, job, active, t) if steers else None
+        if state == "done":
+            m["day"] = job  # the car did its charge; a few percent short is not a reason to start again
+        if steers:
+            await self._steer(st, m, n, dict(
+                connection=connection, level=level, target=target, plan=plan, job=job, handled=m.get("day") == job,
+                tx=bool(m.get("tx")), active=active, on=np.program_on(st, n, mode, m.get("tx")), valid=c["report_valid"], state=state))
+        if state == "missed" and not m.get("tx") and st.get("told_missed") != job:
+            st["told_missed"] = job
+            cc.log(m, n, "The car did not start by itself. Using the start command")
+
+        held = st.get("held") or {}
+        if not m.get("tx") and state in ("waiting", "charging") and held and soc is not None and level < target:
+            decision = f"The car {'charges' if state == 'charging' else 'will charge'} by itself {self._span(held)}"
+        elif not m.get("tx") and state == "done":
+            decision = "Charged by the car's own program"
+        elif not m.get("tx"):
             events: list = []
             decision = cc.decide(m, c, plan, job, testing, bool(d.get("proof")), events)
             for _, text in events:
@@ -383,6 +407,7 @@ class Planner:
                     await self._store.async_save(d)  # Never send a command that is not on disk.
                     error = await self._press(button) if self._value(ids["plugged_in"]) == "on" else "cable state changed"
                     cc.sent(m, dt.now().timestamp(), error)
+                    np.lost(st)
                     m["poll"] = 0
                     await self._store.async_save(d)
                 elif m.get("tx") and m["tx"]["attempts"] and m["tx"]["state"] != "charging":
@@ -398,15 +423,18 @@ class Planner:
             d["full"] = False
 
         # Without the program, the car charges as soon as it is plugged in and nothing can delay it.
-        warn = program_off and self.is_on("automatic")
+        warn = program_off and self.is_on("automatic") and not steers
         if warn and not m.get("mode_warned"):
             self.alert(cc.PROGRAM_OFF + ", or the car charges as soon as it is plugged in.")
         m["mode_warned"] = warn
-        if program_off and not m.get("tx"):
+        if program_off and not steers and not m.get("tx"):
             decision = cc.PROGRAM_OFF
 
         idle = plan.get("idle")
         moment = dt.utc_from_timestamp
+        write, held = st.get("write"), st.get("held")
+        own = ("Off" if not self.is_on("own_program") else "Not available for this car" if single is False
+               else "Waiting" if not steers or not (write or held) else ("Setting " if write else "") + self._span(write or held))
         tx = m.get("tx")
         out.update(
             decision=decision or "Working",
@@ -416,7 +444,70 @@ class Planner:
             last_event=m.get("last", "No commands yet"),
             log=[{"time": moment(x).isoformat(), "text": y} for x, y in reversed(m.get("log", []))],
             program="Not available" if not self._rows else "Active now" if program_end else "Not active",
-            program_next=program_next)
+            program_next=program_next, car_program=own)
+
+    @staticmethod
+    def _span(x: dict) -> str:
+        clock = lambda stamp: dt.as_local(dt.utc_from_timestamp(stamp)).strftime("%H:%M")
+        return "12:00, resting" if x["kind"] == "rest" else f"{clock(x['start'])}–{clock(x['end'])}"
+
+    async def _steer(self, st: dict, m: dict, n: float, f: dict) -> None:
+        """Keep the right time in the car's own program. At most one step per minute."""
+        kind = np.choose(st, n, f)
+        if kind == "night":
+            start, minutes = f["plan"]["start"], f["plan"]["mins"]
+            np.want(st, n, kind, np.slot(dt.utc_from_timestamp(start), minutes), f["on"], f["job"], start, start + minutes * 60)
+        elif kind == "rest":
+            midday = dt.now().replace(hour=12, minute=0, second=0, microsecond=0)
+            if f["connection"] == "Plugged in" and f["active"]:
+                if not f["on"] and (st.get("write") or {}).get("kind") != "rest":
+                    cc.log(m, n, f"About {f['level']:.0f} %. Turning the program on to stop")
+                m["day"] = f["job"]  # one charge per departure, also when it was started by hand
+                m.pop("tx", None)  # nothing may start it again
+            np.want(st, n, kind, np.slot(dt.as_utc(midday), 15), f["on"], f["job"])
+        else:
+            np.drop(st)
+        if call := np.step(st, n):
+            await self._store.async_save(self.data)
+            ok = quota = False
+            try:
+                async with asyncio.timeout(60):
+                    ok = await self._program_call(*call)
+            except Exception as exc:  # noqa: BLE001 - tried again later, with the start command as reserve
+                cause = exc.__cause__ if isinstance(exc, (HomeAssistantError, ScheduleReadError)) and exc.__cause__ else exc
+                quota = type(cause).__name__ == "QuotaLimitException"
+                _LOG.warning("The program in the car, %s: %s", call[0], type(cause).__name__)
+            w = dict(st["write"])
+            result = np.answer(st, n, ok, quota)
+            if result == "confirmed":
+                cc.log(m, n, f"The car holds {self._span(w)}, attempt {w['writes']}")
+            elif result == "failed":
+                cc.log(m, n, f"The car did not take {self._span(w)}")
+                if w["kind"] == "night" and st.get("told_night") != w["job"]:
+                    st["told_night"] = w["job"]
+                    self.alert("The charging time could not be set in the car yet. It will be tried again, and otherwise charging is started from here.")
+                elif w["kind"] == "rest" and f["active"] and f["connection"] == "Plugged in":
+                    self.alert(f"Charging could not be stopped at {f['target']:.0f} %. Turn on the charging program in My Renault, or unplug.")
+        w, now = st.get("write"), dt.now()
+        if (w and w["rounds"] and not f["on"] and f["connection"] == "Unplugged" and now.hour >= 9
+                and st.get("reminded") != now.date().isoformat()):
+            st["reminded"] = now.date().isoformat()
+            self.alert("The charging program is off. Turn it on in My Renault before you plug in, or the car charges at once.")
+
+    async def _program_call(self, name: str, slot: list) -> bool:
+        """Write one time for the whole week, or check that the car holds it and that the program is on."""
+        device = dr.async_get(self.hass).async_get(self.entry.data[CAR])
+        entries = self.hass.config_entries.async_loaded_entries("renault")
+        vehicle = vehicle_of(entries, device)
+        if name == "write":
+            from renault_api.kamereon.helpers import create_charge_schedule  # comes with the Renault integration
+            week = {day: {"startTime": f"T{slot[0]}Z", "duration": slot[1]} for day in DAYS}
+            await vehicle.set_charge_schedules([create_charge_schedule({"id": 1, "activated": True, **week})])
+            return True
+        rows = await read_settings(entries, device)
+        if len(rows) != 7 or any([row["start"], row["duration"]] != slot or not row["active"] for row in rows):
+            return False
+        return (await vehicle.get_charge_mode()).chargeMode in ("schedule_mode", "scheduled")
 
     def _event(self, name: str, text: str, n: float) -> None:
         d = self.data
@@ -432,7 +523,8 @@ class Planner:
             d["proof"] = n
             if text == "verify":
                 d["automatic"] = True
-                self.alert("Vehicle test passed. Automatic charging is now on. The car keeps charging until it is unplugged or full.")
+                self.alert("Vehicle test passed. Automatic charging is now on." + (
+                    " Charging stops at the target." if self.is_on("own_program") else " The car keeps charging until it is unplugged or full."))
 
     def _poll(self, *entities: str | None) -> None:
         async def poll() -> None:

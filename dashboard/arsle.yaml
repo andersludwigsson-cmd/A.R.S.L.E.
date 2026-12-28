@@ -27,6 +27,8 @@ views:
         show_header_toggle: false
         entities:
           - switch.arsle_automatic
+          - switch.arsle_own_program
+          - sensor.arsle_car_program
           - sensor.arsle_connection
           - sensor.arsle_charge_state
           - sensor.arsle_planned_start

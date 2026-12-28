@@ -59,18 +59,23 @@ def decode_settings(settings):
             rows.extend(dict(program=sid, day=d, start=s, duration=m, active=a) for d,s,m,a in decode({'calendar':calendar}))
     return rows
 
-async def read_settings(entries, device):
-    """Resolve exactly one matching loaded Renault proxy; never write."""
-    import asyncio
+def vehicle_of(entries, device):
+    """Resolve exactly one matching loaded Renault proxy."""
     entry_ids = {device.config_entry_id} if hasattr(device, "config_entry_id") else device.config_entries
     matches = [proxy for entry in entries if entry.entry_id in entry_ids
                for vin, proxy in entry.runtime_data.vehicles.items()
                if ('renault', vin) in device.identifiers]
     if len(matches) != 1:
         raise ValueError('Ambiguous or missing vehicle')
+    return matches[0]._vehicle
+
+
+async def read_settings(entries, device):
+    """Read the calendar; never write."""
+    import asyncio
+    vehicle = vehicle_of(entries, device)
     async with asyncio.timeout(20):
         try:
-            vehicle = matches[0]._vehicle
             # charge-schedule is the documented endpoint for early models;
             # charging-settings is undocumented there and wastes API quota.
             try:

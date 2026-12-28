@@ -149,6 +149,9 @@
       },
       "full": {
         "name": "100 % for the next departure"
+      },
+      "own_program": {
+        "name": "Let the car start and stop by itself"
       }
     },
     "sensor": {
@@ -229,6 +232,9 @@
       },
       "energy_year": {
         "name": "Energy this year"
+      },
+      "car_program": {
+        "name": "Time set in the car"
       }
     }
   }

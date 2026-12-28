@@ -36,6 +36,9 @@
       },
       "cost_per_100_km": {
         "default": "mdi:road-variant"
+      },
+      "car_program": {
+        "default": "mdi:calendar-sync"
       }
     },
     "button": {
@@ -73,6 +76,9 @@
       },
       "full": {
         "default": "mdi:battery-arrow-up"
+      },
+      "own_program": {
+        "default": "mdi:car-clock"
       }
     },
     "number": {

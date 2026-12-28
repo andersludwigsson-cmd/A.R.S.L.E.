@@ -10,7 +10,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from renault_api.kamereon import models
-from renault_api.kamereon.exceptions import KamereonResponseException
+from renault_api.kamereon.exceptions import KamereonResponseException, QuotaLimitException
 
 ROOT = Path(__file__).parents[1]
 
@@ -29,6 +29,7 @@ class Car:
         self.sent, self.pending, self.calendar_writes = [], [], 0
         self.seen_mode = self.mode; self.forced = False; self.starts = []; self.mode_writes = 0
         self.climate = []
+        self.may_write = False; self.writes_lost = 0; self.quota = 0; self.start_clears = False; self.ignores_program = False; self.programs = []; self.extra_program = False
         self.report(now)
     def report(self, now):
         self.last = dict(timestamp=now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), batteryLevel=int(self.soc),
@@ -36,7 +37,7 @@ class Car:
         self.reported = now
     def in_program(self, now):
         m = now.hour*60+now.minute; s, l = self.program
-        return l and (s <= m < s+l)
+        return l and not self.ignores_program and self.mode == "schedule_mode" and ((m-s) % 1440 < l)
     def plug(self, now, on): self.plugged = on; self.charging = False; self.report(now)
     def step(self, now):
         for when, mode in list(self.pending):
@@ -58,7 +59,10 @@ class FakeVehicle:
     async def get_battery_status(self):
         self._up(); f = dict.fromkeys(models.KamereonVehicleBatteryStatusData.__dataclass_fields__); f.pop("raw_data")
         return models.KamereonVehicleBatteryStatusData(raw_data={}, **{**f, **self.car.last})
-    async def get_charge_mode(self): self._up(); return models.KamereonVehicleChargeModeData(raw_data={}, chargeMode=self.car.seen_mode)
+    async def get_charge_mode(self):
+        self._up()
+        if self.car.quota: self.car.quota -= 1; raise QuotaLimitException("err.func.wired.overloaded", "quota")
+        return models.KamereonVehicleChargeModeData(raw_data={}, chargeMode=self.car.seen_mode)
     async def get_cockpit(self):
         self._up(); f = dict.fromkeys(models.KamereonVehicleCockpitData.__dataclass_fields__); f.pop("raw_data"); f["totalMileage"]=self.car.km
         return models.KamereonVehicleCockpitData(raw_data={}, **f)
@@ -67,10 +71,18 @@ class FakeVehicle:
         return models.KamereonVehicleHvacStatusData(raw_data={}, **f)
     async def get_charge_schedule(self):
         self._up(); s, l = self.car.program
-        return {"calendar": {d: [dict(startTime=f"{s//60:02}{s%60:02}", duration=l, activationState=True)] if l else [] for d in
+        return {"calendar": {d: [dict(startTime=f"{s//60:02}{s%60:02}", duration=l, activationState=self.car.mode == "schedule_mode")] if l else [] for d in
                 ("monday","tuesday","wednesday","thursday","friday","saturday","sunday")}}
     async def get_charging_settings(self): raise KamereonResponseException("err.func", "not available")
-    async def set_charge_schedules(self, *a): self.car.calendar_writes += 1
+    async def set_charge_schedules(self, schedules):
+        """One time for all days. Turns the program on, as seen on the real car."""
+        self._up(); c = self.car; c.calendar_writes += 1
+        if not c.may_write: raise KamereonResponseException("err.tech.500", "refused")
+        if c.writes_lost: c.writes_lost -= 1; return
+        (s,) = schedules; days = {(getattr(s, d).startTime, getattr(s, d).duration) for d in ("monday","tuesday","wednesday","thursday","friday","saturday","sunday")}
+        (start, length), = days; assert s.id == 1 and s.activated and len(start) == 7 and start[0] == "T" and start[-1] == "Z" and length % 15 == 0 and int(start[4:6]) % 15 == 0
+        c.program = (int(start[1:3])*60+int(start[4:6]), length); c.programs.append((dt.now().strftime("%H:%M"), start[1:6], length))
+        c.mode = c.seen_mode = "schedule_mode"; c.forced = False
     async def set_charge_mode(self, mode): self.car.mode_writes += 1
     async def set_ac_start(self, temperature, when=None): self._up(); self.car.climate.append(temperature)
     async def set_charge_start(self, when=None):
@@ -78,6 +90,7 @@ class FakeVehicle:
         if c.rejects: c.rejects -= 1; raise KamereonResponseException("err.func", "rejected")
         if c.lost: c.lost -= 1; return
         c.starts.append(now+timedelta(minutes=c.lag))
+        if c.start_clears: c.mode = c.seen_mode = "always_charging"
 
 # An invented car and home.
 SETTINGS = dict(battery_kwh=52, battery_health=95, charging_power_kw=7.4, charging_loss=12, target=80, departure="07:30:00",
@@ -142,7 +155,7 @@ async def bare(hass, freezer, hass_storage, start_at):
         device = next(e.device_id for e in er.async_get(hass).entities.values() if e.platform == "renault" and e.device_id)
         w = World(hass, freezer, car, hass_storage, device)
         yield w
-        assert car.calendar_writes == 0 and car.mode_writes == 0
+        assert car.mode_writes == 0 and (car.may_write or car.calendar_writes == 0)
         for e in hass.config_entries.async_entries("arsle"): await hass.config_entries.async_unload(e.entry_id)
 
 @pytest.fixture

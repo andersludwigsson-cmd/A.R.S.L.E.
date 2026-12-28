@@ -12,7 +12,7 @@ PERIODS = ("last", "week", "month", "year")
 # key: (unit, device class)
 DETAILS = {"report_time": (None, Class.TIMESTAMP), "confidence": (None, None), "rate": ("%/h", None), "samples": (None, None),
            "command": (None, None), "last_event": (None, None), "vehicle_test": (None, None), "program": (None, None),
-           "program_next": (None, Class.TIMESTAMP)}
+           "program_next": (None, Class.TIMESTAMP), "car_program": (None, None)}
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:

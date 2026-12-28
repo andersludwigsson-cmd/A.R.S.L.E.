@@ -2,9 +2,9 @@
 
 **Automatic Renault Scheduling & Learning Engine** for Home Assistant.
 
-It has your Renault charged to the level you want just before you leave. It works out when charging must begin, starts it at that time, and learns how fast your car really charges.
+It has your Renault charged to the level you want just before you leave. It works out when charging must begin, starts it at that time, and learns how fast your car really charges. If you want, it sets the time in the car's own program, so that the car starts and stops by itself.
 
-> **Early test version.** It has been tested with a real Home Assistant and a simulated car. The start command has not yet been confirmed on a real car with this software. Keep an eye on the first nights.
+> **Early test version.** It has been tested with a real Home Assistant and a simulated car. On a real car, the start command and setting the program have worked. A whole night where the car follows the time that was set has not been confirmed yet. Keep an eye on the first nights.
 
 ## What you need
 
@@ -52,10 +52,23 @@ Automatic charging sends nothing until the vehicle test has passed.
 
 When it has, automatic charging turns on.
 
+## Let the car start and stop by itself
+
+This is off from the beginning, because **it overwrites the charging program in My Renault**. Write down your own times first if you want them back. Turn on **Let the car start and stop by itself** to use it. Automatic charging must be on.
+
+- When the car is plugged in and needs charging, the time for the coming departure is written into the car's program. The car then starts and stops by itself, even if Home Assistant or the internet is down.
+- **Time set in the car** shows the time once it has been read back from Renault.
+- The car gets the same time for every day, in whole quarters of an hour, so the level can differ a few percent from the target. The time is set again before the next departure.
+- When nothing is needed, the program rests at 12:00 for 15 minutes.
+- If the time cannot be set, or the car does not begin, the start command is used instead. Charging is then stopped at the target by turning the program on again, and you are notified if that fails.
+- It is not used for cars with more than one program.
+- When you turn it off, the last time stays in the car. Set your own program in My Renault again.
+
 ## Good to know
 
-- **The target sets the start, not a stop.** The car keeps charging until it is unplugged or full.
-- It only presses Renault's own buttons: start charging, and climate when you press **Climate now**. Programs and charge mode are read, never changed.
+- **Otherwise the target sets the start, not a stop.** The car keeps charging until it is unplugged or full.
+- The start command can turn off the charging program in the car. Without the setting above, turn it on again in My Renault, or the car charges as soon as it is plugged in.
+- Unless you turn on the setting above, programs are read, never changed.
 - It tries at most four times per departure, 20 minutes apart, and notifies you if the car never confirms.
 - There is no location check. Turn automatic charging off when you charge away from home. **Charging away from home** only leaves that charging out of the cost.
 - Energy and cost are estimates from the battery level, not meter readings.
