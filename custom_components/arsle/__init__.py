@@ -4,6 +4,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .planner import Planner, remove_data
+from .updates import Updates
 
 PLATFORMS = [Platform.BUTTON, Platform.NUMBER, Platform.SENSOR, Platform.SWITCH, Platform.TIME]
 type ArsleConfigEntry = ConfigEntry[Planner]
@@ -14,6 +15,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ArsleConfigEntry) -> boo
     await planner.load()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     planner.start()
+    Updates(hass, planner).start(entry)
     return True
 
 

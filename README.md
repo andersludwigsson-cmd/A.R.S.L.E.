@@ -9,21 +9,29 @@ It has your Renault charged to the level you want just before you leave. It work
 ## What you need
 
 - Home Assistant 2026.9 or later. Tested with 2026.12.3.
-- The official [Renault integration](https://www.home-assistant.io/integrations/renault/), set up and showing your car.
+- A My Renault account that shows your car. The guide helps you connect it through the official [Renault integration](https://www.home-assistant.io/integrations/renault/).
 - A car that has a **Start charge** button in that integration.
 - A charging program that is turned on in My Renault. Without one, the car charges as soon as it is plugged in, and nothing can delay it. The program also works as a reserve, so set it to a time after your departure.
 
-## Install
+## How to install
 
-**Home Assistant 2026.11 or later**
+You do this once, in about ten minutes. Home Assistant 2026.11 or later has Marketplace built in. In 2026.10 or earlier, install [HACS](https://hacs.xyz) first; the buttons work there too.
 
-1. Go to **Settings > Marketplace**, open **Custom repositories**, and add `https://github.com/andersludwigsson-cmd/A.R.S.L.E.` as an **Integration**. Home Assistant may ask you to connect GitHub first.
-2. Install A.R.S.L.E. and restart Home Assistant if you are asked to.
-3. Go to **Settings > Devices & services > Add integration** and choose **A.R.S.L.E.**
+**1. Download it.** Press the button, choose your Home Assistant, and press **Download**. Marketplace may ask you to sign in to GitHub first. Restart Home Assistant when it asks.
 
-**Home Assistant 2026.10 or earlier**
+[![Open A.R.S.L.E. in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andersludwigsson-cmd&repository=A.R.S.L.E.&category=integration)
 
-Add the same address under **Custom repositories** in HACS, download A.R.S.L.E., restart Home Assistant, and continue with step 3.
+**2. Start the guide.** It takes you through everything, including the sign-in to Renault if you have not done that yet.
+
+[![Add A.R.S.L.E.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=arsle)
+
+**3. Run the vehicle test.** The guide ends by telling you how. Nothing is sent to the car before that.
+
+If the buttons do not work: go to **Settings > Marketplace**, open **Custom repositories**, and add `https://github.com/andersludwigsson-cmd/A.R.S.L.E.` as an **Integration**. Then go to **Settings > Devices & services > Add integration** and choose **A.R.S.L.E.**
+
+## New versions
+
+Home Assistant shows new versions under **Settings**. If **Notifications to the phone** is on, your phone also tells you what is new and asks whether to install it. Nothing is installed unless you press **Install**. Afterwards it asks before restarting Home Assistant. The buttons work when the phone can reach your Home Assistant.
 
 ## Set up
 

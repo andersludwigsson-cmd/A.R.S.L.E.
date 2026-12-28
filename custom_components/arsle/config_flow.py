@@ -5,7 +5,7 @@ from homeassistant.config_entries import ConfigFlow, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, selector as sel
 
-from .const import (BATTERY, CABLE_TIME, CAR, COLD, CURRENCY, DEPARTURE, DOMAIN, HEALTH, LOSS, MARGIN, NEUTRAL, POWER, PRICE,
+from .const import (BATTERY, BEGIN, CABLE_TIME, CAR, COLD, CURRENCY, DEPARTURE, DOMAIN, HEALTH, LOSS, MARGIN, NEUTRAL, POWER, PRICE,
                     TARGET, WEATHER, WEEKEND)
 from .planner import renault_entities
 
@@ -54,7 +54,7 @@ class ArsleConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input=None):
         if not self.hass.config_entries.async_loaded_entries("renault"):
-            return self.async_abort(reason="renault_missing")
+            return await self.async_step_renault()
         errors = {}
         if user_input:
             found = renault_entities(self.hass, user_input[CAR])
@@ -72,6 +72,14 @@ class ArsleConfigFlow(ConfigFlow, domain=DOMAIN):
         schema = vol.Schema({vol.Required(CAR): sel.DeviceSelector(sel.DeviceSelectorConfig(filter={"integration": "renault"}))})
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
+    async def async_step_renault(self, user_input=None):
+        """The sign-in belongs to the Renault integration. Show the way there, and go on when it is done."""
+        if user_input is not None and self.hass.config_entries.async_loaded_entries("renault"):
+            return await self.async_step_user()
+        return self.async_show_form(
+            step_id="renault", data_schema=vol.Schema({}), errors={"base": "renault_missing"} if user_input is not None else {},
+            description_placeholders={"link": "https://my.home-assistant.io/redirect/config_flow_start/?domain=renault"})
+
     async def async_step_car(self, user_input=None):
         if user_input:
             self._settings.update(user_input)
@@ -87,11 +95,20 @@ class ArsleConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_home(self, user_input=None):
         if user_input:
             self._settings.update(user_input)
-            return self.async_create_entry(
-                title=f"A.R.S.L.E. {self._name}", data={CAR: self._car}, options=self._settings)
+            return await self.async_step_choices()
         schema = self.add_suggested_values_to_schema(
             vol.Schema(_home_fields()), {CURRENCY: self.hass.config.currency})
-        return self.async_show_form(step_id="home", data_schema=schema, last_step=True)
+        return self.async_show_form(step_id="home", data_schema=schema)
+
+    async def async_step_choices(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(
+                title=f"A.R.S.L.E. {self._name}", data={CAR: self._car, BEGIN: user_input}, options=self._settings,
+                description="next")
+        schema = vol.Schema({
+            vol.Required("own_program", default=False): sel.BooleanSelector(),
+            vol.Required("notify", default=False): sel.BooleanSelector()})
+        return self.async_show_form(step_id="choices", data_schema=schema, last_step=True)
 
 
 class ArsleOptionsFlow(OptionsFlow):

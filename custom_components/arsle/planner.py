@@ -22,7 +22,7 @@ from homeassistant.util import dt
 from homeassistant.util.unit_conversion import DistanceConverter, TemperatureConverter
 
 from . import phone
-from .const import BATTERY, CABLE_TIME, CAR, COLD, CURRENCY, DEPARTURE, DOMAIN, HEALTH, LOSS, MARGIN, NEUTRAL, POWER, PRICE, TARGET, WEATHER, WEEKEND
+from .const import BATTERY, BEGIN, CABLE_TIME, CAR, COLD, CURRENCY, DEPARTURE, DOMAIN, HEALTH, LOSS, MARGIN, NEUTRAL, POWER, PRICE, TARGET, WEATHER, WEEKEND
 from .core import charge_control as cc, night_program as np, notices
 from .core.connection import connection_status, report_valid, update_connection
 from .core.economy import distance_cost, distance_update, record, totals
@@ -80,7 +80,8 @@ class Planner:
     # --- Setup
 
     async def load(self) -> None:
-        self.data = await self._store.async_load() or {}
+        # The answers from the setup guide count only the first time.
+        self.data = await self._store.async_load() or dict(self.entry.data.get(BEGIN) or {})
 
     def start(self) -> None:
         entry = self.entry
@@ -131,6 +132,15 @@ class Planner:
 
     def is_on(self, key: str) -> bool:
         return bool(self.data.get(key))
+
+    @property
+    def sending(self) -> bool:
+        return bool(self.data.get("charge", {}).get("tx"))
+
+    async def remember(self, key: str, value) -> None:
+        async with self._lock:
+            self.data[key] = value
+            await self._store.async_save(self.data)
 
     async def turn(self, key: str, on: bool) -> None:
         async with self._lock:

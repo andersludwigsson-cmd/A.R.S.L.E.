@@ -3,6 +3,7 @@ import asyncio
 import logging
 
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import slugify
 
 _LOG = logging.getLogger(__name__)
 
@@ -41,4 +42,22 @@ async def send(hass, text):
             sent += 1
         except Exception as exc:  # noqa: BLE001 - a phone that is off must never disturb charging
             _LOG.warning("A phone could not be reached: %s", type(exc).__name__)
+    return sent
+
+
+async def ask(hass, title, message, buttons):
+    """A question with buttons, as (action, title). The answer comes as the event mobile_app_notification_action.
+
+    Buttons need the older notify action of each phone. Returns how many phones accepted it."""
+    sent = 0
+    for entity_id, _, _ in await phones(hass):
+        entry = hass.config_entries.async_get_entry(er.async_get(hass).async_get(entity_id).config_entry_id)
+        service = "mobile_app_" + slugify(entry.data.get("device_name") or "")
+        data = {"actions": [{"action": action, "title": text} for action, text in buttons], "tag": "arsle_question"} if buttons else {}
+        try:
+            async with asyncio.timeout(30):
+                await hass.services.async_call("notify", service, {"title": title, "message": message, "data": data}, blocking=True)
+            sent += 1
+        except Exception as exc:  # noqa: BLE001
+            _LOG.warning("A phone could not be asked: %s", type(exc).__name__)
     return sent

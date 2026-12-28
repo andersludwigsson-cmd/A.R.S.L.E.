@@ -1,12 +1,12 @@
 {
   "config": {
     "abort": {
-      "already_configured": "This car is already set up.",
-      "renault_missing": "Set up the Renault integration in Home Assistant first."
+      "already_configured": "This car is already set up."
     },
     "error": {
       "no_start_button": "Renault offers no start button for this car, so its charging cannot be started from here.",
-      "not_electric": "This device reports no battery level or cable state."
+      "not_electric": "This device reports no battery level or cable state.",
+      "renault_missing": "Renault is not connected yet. Finish the sign-in, wait until your car is shown, and try again."
     },
     "step": {
       "user": {
@@ -59,7 +59,26 @@
           "currency": "For example EUR or USD.",
           "weather": "Optional. Used to correct the charging speed in cold weather."
         }
+      },
+      "renault": {
+        "title": "Sign in to Renault",
+        "description": "A.R.S.L.E. reaches your car through Home Assistant's own Renault integration. Your Renault password is entered there and is never seen by A.R.S.L.E.\n\n1. [Open the Renault sign-in]({link}).\n2. Use the same e-mail and password as in the My Renault app.\n3. Come back here and press Submit."
+      },
+      "choices": {
+        "title": "How should it work?",
+        "description": "You can change both later.",
+        "data": {
+          "own_program": "Let the car start and stop by itself",
+          "notify": "Notifications to the phone"
+        },
+        "data_description": {
+          "own_program": "The charging time is written into the car's own program before each departure. This overwrites the program in My Renault, so write down your times first if you want them back.",
+          "notify": "Tells you when charging fails, when the car is ready, and when there is a new version. Needs the Home Assistant app on your phone."
+        }
       }
+    },
+    "create_entry": {
+      "next": "Almost done. Nothing is sent to the car until the vehicle test has passed:\n\n1. Turn on the charging program in My Renault, at a time when you are usually away.\n2. Plug in the car at 95 % or below, when that program is not running.\n3. Open A.R.S.L.E. and press **Run vehicle test**.\n\nAutomatic charging turns on when the car reports that it is charging, usually within 30 minutes."
     }
   },
   "options": {

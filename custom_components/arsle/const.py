@@ -15,6 +15,7 @@ WEATHER = "weather"
 MARGIN = "margin"
 COLD = "cold"
 CABLE_TIME = "cable_time"
+BEGIN = "begin"  # answers from the setup guide that become switches
 
 # Neutral starting points for fine tuning, not a description of any car or home.
 NEUTRAL = {MARGIN: 15, COLD: 0}
